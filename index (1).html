@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bot Client</title>
+<style>
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{font:15px/1.4 "gg sans","Segoe UI",system-ui,-apple-system,sans-serif;background:#313338;color:#dbdee1}
+button,input,textarea{font:inherit;color:inherit}
+a{color:#00a8fc;text-decoration:none}a:hover{text-decoration:underline}
+#login{height:100%;display:grid;place-items:center;padding:16px;background:#1e1f22}
+#login form{width:100%;max-width:420px;background:#313338;padding:28px;border-radius:8px;box-shadow:0 8px 30px #0008}
+#login h1{margin:0 0 6px;font-size:22px;color:#f2f3f5}
+#login p{margin:0 0 16px;color:#949ba4;font-size:13px}
+#login input[type=password]{width:100%;padding:10px;border:0;border-radius:4px;background:#1e1f22;outline:2px solid transparent}
+#login input[type=password]:focus{outline-color:#5865f2}
+#login label{display:flex;gap:8px;align-items:center;margin:12px 0;font-size:13px;color:#b5bac1}
+.btn{width:100%;padding:10px;border:0;border-radius:4px;background:#5865f2;color:#fff;font-weight:600;cursor:pointer}
+.btn:hover{background:#4752c4}
+#err{color:#f23f42;font-size:13px;min-height:18px;margin-top:10px}
+#app{display:none;height:100%;grid-template-columns:72px 240px 1fr;position:relative}
+#guilds{background:#1e1f22;overflow-y:auto;padding:8px 0;display:flex;flex-direction:column;align-items:center;gap:8px}
+.g{width:48px;height:48px;border-radius:50%;background:#313338;display:grid;place-items:center;cursor:pointer;overflow:hidden;font-weight:600;flex:none;transition:border-radius .15s,background .15s}
+.g:hover,.g.on{border-radius:16px;background:#5865f2;color:#fff}
+.g img{width:100%;height:100%;object-fit:cover}
+#side{background:#2b2d31;display:flex;flex-direction:column;min-width:0}
+#gname{padding:14px 16px;font-weight:700;color:#f2f3f5;border-bottom:1px solid #1e1f22;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#chans{flex:1;overflow-y:auto;padding:8px}
+.cat{margin:14px 0 4px 4px;font-size:12px;font-weight:700;color:#949ba4;cursor:pointer;user-select:none}
+.cat:hover{color:#dbdee1}
+.ch{display:flex;gap:6px;align-items:center;padding:5px 8px;border-radius:4px;color:#949ba4;cursor:pointer;white-space:nowrap;overflow:hidden}
+.ch span{overflow:hidden;text-overflow:ellipsis}
+.ch i{font-style:normal;width:18px;text-align:center;flex:none}
+.ch:hover{background:#35373c;color:#dbdee1}
+.ch.on{background:#404249;color:#fff}
+.ch.un{color:#f2f3f5;font-weight:600}
+.ch.dis{opacity:.45;cursor:not-allowed}
+#me{display:flex;gap:8px;align-items:center;padding:8px;background:#232428}
+#me img{width:34px;height:34px;border-radius:50%}
+#me div{flex:1;min-width:0;line-height:1.2}
+#me b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#me small{color:#949ba4}
+#dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#f23f42;margin-right:4px}
+#dot.ok{background:#23a55a}
+#out{background:0;border:0;cursor:pointer;font-size:18px;color:#b5bac1}
+#out:hover{color:#f23f42}
+#main{display:flex;flex-direction:column;min-width:0;min-height:0}
+#top{display:flex;gap:10px;align-items:center;padding:12px 16px;border-bottom:1px solid #1e1f22;font-weight:700;color:#f2f3f5}
+#top small{font-weight:400;color:#949ba4;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#menu{display:none;background:0;border:0;font-size:20px;cursor:pointer}
+#msgs{flex:1;overflow-y:auto;padding:12px 0}
+.empty{margin:40px auto;max-width:360px;text-align:center;color:#949ba4}
+.msg{display:grid;grid-template-columns:56px minmax(0,1fr);padding:2px 16px 2px 0;position:relative}
+.msg:not(.c){margin-top:14px}
+.msg:hover{background:#2e3035}
+.pfp{width:40px;height:40px;border-radius:50%;margin:2px 0 0 16px}
+.ts{font-size:10px;color:#949ba4;text-align:right;padding:5px 8px 0 0;visibility:hidden}
+.msg:hover .ts{visibility:visible}
+.hd b{color:#f2f3f5;margin-right:6px}
+.hd time{font-size:12px;color:#949ba4}
+.tag{background:#5865f2;color:#fff;font-size:10px;font-weight:600;padding:1px 5px;border-radius:3px;margin-right:6px;vertical-align:1px}
+.txt{white-space:pre-wrap;word-wrap:break-word;overflow-wrap:anywhere}
+.ref{grid-column:2;font-size:13px;color:#949ba4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:2px}
+.ref img{width:16px;height:16px;border-radius:50%;vertical-align:-3px;margin:0 4px}
+.ref b{color:#b5bac1;margin-right:4px}
+.act{position:absolute;right:16px;top:-12px;display:none;background:#313338;border:1px solid #1e1f22;border-radius:4px}
+.msg:hover .act{display:flex}
+.act button{background:0;border:0;padding:3px 8px;cursor:pointer}
+.act button:hover{background:#404249}
+code{background:#1e1f22;padding:1px 4px;border-radius:3px;font:13px Consolas,monospace}
+pre{background:#2b2d31;border:1px solid #1e1f22;border-radius:4px;padding:8px;margin:4px 0;overflow-x:auto;font:13px Consolas,monospace;white-space:pre-wrap}
+.mn{background:#5865f233;color:#c9cdfb;padding:0 2px;border-radius:3px}
+.spoiler{background:#1e1f22;color:transparent;border-radius:3px;cursor:pointer}
+.spoiler.on{color:inherit;background:#ffffff1a;cursor:auto}
+.emo{height:22px;vertical-align:-5px}
+.embed{max-width:520px;margin:4px 0;background:#2b2d31;border-left:4px solid #4f545c;border-radius:4px;padding:8px 14px 12px 12px;display:grid;gap:6px;position:relative}
+.embed .au{display:flex;gap:8px;align-items:center;font-size:13px;font-weight:600;color:#f2f3f5}
+.embed .au img,.embed .ft img{width:22px;height:22px;border-radius:50%}
+.embed .ti{font-weight:700;color:#f2f3f5;font-size:16px}
+.embed .ds{font-size:14px}
+.embed .fl{display:flex;flex-wrap:wrap;gap:8px 16px}
+.embed .f{flex:1 1 100%;min-width:0;font-size:14px}
+.embed .f.in{flex:1 1 140px}
+.embed .f b{display:block;color:#f2f3f5;font-size:13px}
+.embed .im{max-width:100%;max-height:300px;border-radius:4px}
+.embed .th{position:absolute;top:8px;right:10px;width:72px;height:72px;object-fit:cover;border-radius:4px}
+.embed .ft{display:flex;gap:8px;align-items:center;font-size:12px;color:#b5bac1}
+.ft img{width:20px!important;height:20px!important}
+.att img,.att video{max-width:min(420px,100%);max-height:320px;border-radius:6px;display:block;margin:4px 0}
+.file{display:inline-block;background:#2b2d31;border:1px solid #1e1f22;border-radius:4px;padding:8px 12px;margin:4px 0}
+.rx{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+.rx span{background:#2b2d31;border:1px solid #3f4147;border-radius:6px;padding:1px 8px;font-size:13px}
+.rx img{height:16px;vertical-align:-3px}
+#rbar{display:none;padding:6px 16px;background:#2b2d31;font-size:13px;color:#b5bac1;justify-content:space-between}
+#rbar button{background:0;border:0;cursor:pointer}
+#box{padding:0 16px 20px}
+#inp{width:100%;resize:none;border:0;border-radius:8px;background:#383a40;padding:11px 14px;max-height:200px;outline:0}
+#inp:disabled{opacity:.5}
+#hint{font-size:11px;color:#949ba4;margin:4px 2px 0}
+#toast{position:fixed;bottom:80px;left:50%;transform:translateX(-50%);background:#f23f42;color:#fff;padding:8px 14px;border-radius:6px;display:none;max-width:90vw;z-index:9}
+@media(max-width:700px){
+#app{grid-template-columns:1fr}
+#guilds,#side{position:absolute;top:0;bottom:0;z-index:5;transform:translateX(-110%);transition:transform .2s}
+#side{left:72px;width:240px}
+#app.nav #guilds,#app.nav #side{transform:none}
+#menu{display:block}
+}
+</style>
+</head>
+<body>
+<div id="login">
+<form id="lf" autocomplete="off">
+<h1>Bot Client</h1>
+<p>Sign in with your own bot's token. It is sent only to Discord and never stored on a server.</p>
+<input id="tok" type="password" placeholder="Bot token" required>
+<label><input id="rem" type="checkbox"> Keep me signed in on this browser</label>
+<button class="btn">Connect</button>
+<div id="err"></div>
+</form>
+</div>
+
+<div id="app">
+<nav id="guilds"></nav>
+<aside id="side">
+<div id="gname">Select a server</div>
+<div id="chans"></div>
+<div id="me"><img id="mav" alt=""><div><b id="mname"></b><small><span id="dot"></span><span id="st">Connecting</span></small></div><button id="out" title="Log out">⏻</button></div>
+</aside>
+<main id="main">
+<div id="top"><button id="menu">☰</button><span id="cname">Pick a channel</span><small id="ctopic"></small></div>
+<div id="msgs"><div class="empty">Choose a server on the left, then a text channel, to start reading and chatting.</div></div>
+<div id="rbar"><span id="rtxt"></span><button id="rx">✕</button></div>
+<div id="box"><textarea id="inp" rows="1" placeholder="Select a channel" disabled></textarea><div id="hint">Enter sends, Shift+Enter adds a line. Send an embed with: /embed {"title":"Hi","description":"Text","color":5793266}</div></div>
+</main>
+</div>
+<div id="toast"></div>
+
+<script>
+const API='https://discord.com/api/v10',CDN='https://cdn.discordapp.com';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const url=s=>/^https?:\/\//i.test(s||'')?esc(s):'';
+let token,me,guilds=[],chans={},roles={},gid,cid,msgs=[],ws,hb,seq=null,intents=37377,replyTo=null,collapsed=new Set(),unread=new Set();
+
+async function api(path,opt={}){
+  const r=await fetch(API+path,{...opt,headers:{Authorization:'Bot '+token,'Content-Type':'application/json'}});
+  if(r.status===429){const j=await r.json();await new Promise(f=>setTimeout(f,(j.retry_after||1)*1000));return api(path,opt)}
+  if(!r.ok){const j=await r.json().catch(()=>({}));throw new Error(j.message||('HTTP '+r.status))}
+  return r.status===204?null:r.json();
+}
+function toast(t){const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',4500)}
+const av=(u,s=64)=>u.avatar?`${CDN}/avatars/${u.id}/${u.avatar}.${u.avatar.startsWith('a_')?'gif':'png'}?size=${s}`:`${CDN}/embed/avatars/${u.discriminator&&u.discriminator!=='0'?u.discriminator%5:Number((BigInt(u.id)>>22n)%6n)}.png`;
+const dname=u=>u.global_name||u.username;
+
+/* ---------- login ---------- */
+$('#lf').onsubmit=e=>{e.preventDefault();login($('#tok').value,$('#rem').checked)};
+async function login(t,remember){
+  token=t.trim().replace(/^Bot\s+/i,'');$('#err').textContent='';
+  try{me=await api('/users/@me');guilds=await api('/users/@me/guilds')}
+  catch(e){token=null;$('#err').textContent='Could not sign in: '+e.message;localStorage.removeItem('bt');return}
+  if(remember)localStorage.setItem('bt',token);
+  $('#login').style.display='none';$('#app').style.display='grid';
+  $('#mav').src=av(me);$('#mname').textContent=me.username;
+  renderGuilds();connect();
+}
+$('#out').onclick=()=>{localStorage.removeItem('bt');token=null;if(ws)ws.close();location.reload()};
+if(localStorage.getItem('bt'))login(localStorage.getItem('bt'),true);
+
+/* ---------- gateway ---------- */
+const send=o=>ws&&ws.readyState===1&&ws.send(JSON.stringify(o));
+function setStatus(ok){$('#dot').className=ok?'ok':'';$('#st').textContent=ok?'Live':'Reconnecting'}
+function connect(){
+  ws=new WebSocket('wss://gateway.discord.gg/?v=10&encoding=json');
+  ws.onmessage=ev=>{
+    const p=JSON.parse(ev.data);if(p.s)seq=p.s;
+    if(p.op===10){
+      const iv=p.d.heartbeat_interval;clearInterval(hb);
+      setTimeout(()=>send({op:1,d:seq}),iv*Math.random());
+      hb=setInterval(()=>send({op:1,d:seq}),iv);
+      send({op:2,d:{token,intents,properties:{os:'browser',browser:'bot-client',device:'bot-client'}}});
+    }else if(p.op===1)send({op:1,d:seq});
+    else if(p.op===7||p.op===9)ws.close();
+    else if(p.op===0)dispatch(p.t,p.d);
+  };
+  ws.onclose=ev=>{
+    clearInterval(hb);setStatus(false);if(!token)return;
+    if(ev.code===4004){toast('Token was rejected by the gateway.');return}
+    if(ev.code===4014){intents&=~32768;toast('Message Content intent is off for this bot. Turn it on in the Developer Portal to read message text.')}
+    setTimeout(()=>token&&connect(),3000);
+  };
+}
+function dispatch(t,d){
+  if(t==='READY')setStatus(true);
+  else if(t==='GUILD_CREATE'){
+    if(!guilds.find(g=>g.id===d.id))guilds.push({id:d.id,name:d.name,icon:d.icon});
+    chans[d.id]=d.channels||[];roles[d.id]=Object.fromEntries((d.roles||[]).map(r=>[r.id,r]));renderGuilds();
+    if(d.id===gid)renderChans();
+  }else if(t==='GUILD_DELETE'){guilds=guilds.filter(g=>g.id!==d.id);renderGuilds()}
+  else if(t==='CHANNEL_CREATE'||t==='CHANNEL_UPDATE'){
+    const l=chans[d.guild_id]=(chans[d.guild_id]||[]).filter(c=>c.id!==d.id);l.push(d);if(d.guild_id===gid)renderChans();
+  }else if(t==='CHANNEL_DELETE'){chans[d.guild_id]=(chans[d.guild_id]||[]).filter(c=>c.id!==d.id);if(d.guild_id===gid)renderChans()}
+  else if(t==='MESSAGE_CREATE'){
+    if(d.channel_id===cid){if(!msgs.find(m=>m.id===d.id)){msgs.push(d);if(msgs.length>200)msgs.shift();renderMsgs()}}
+    else if(d.author.id!==me.id){unread.add(d.channel_id);if(gid)renderChans()}
+  }else if(t==='MESSAGE_UPDATE'&&d.channel_id===cid){const m=msgs.find(x=>x.id===d.id);if(m){Object.assign(m,d);renderMsgs()}}
+  else if(t==='MESSAGE_DELETE'&&d.channel_id===cid){msgs=msgs.filter(m=>m.id!==d.id);renderMsgs()}
+}
+
+/* ---------- servers & channels ---------- */
+function renderGuilds(){
+  $('#guilds').innerHTML=guilds.map(g=>`<div class="g${g.id===gid?' on':''}" data-id="${g.id}" title="${esc(g.name)}">${g.icon?`<img src="${CDN}/icons/${g.id}/${g.icon}.png?size=96" alt="">`:esc(g.name.split(/\s+/).map(w=>w[0]).join('').slice(0,3))}</div>`).join('');
+}
+$('#guilds').onclick=async e=>{
+  const el=e.target.closest('.g');if(!el)return;gid=el.dataset.id;cid=null;msgs=[];
+  const g=guilds.find(x=>x.id===gid);$('#gname').textContent=g.name;renderGuilds();
+  if(!chans[gid]){try{chans[gid]=await api(`/guilds/${gid}/channels`);const r=await api(`/guilds/${gid}/roles`);roles[gid]=Object.fromEntries(r.map(x=>[x.id,x]))}catch(err){toast(err.message);chans[gid]=[]}}
+  renderChans();
+  const first=chans[gid].filter(c=>c.type===0||c.type===5).sort((a,b)=>(a.position-b.position))[0];
+  if(first)openChannel(first.id);else renderMsgs();
+};
+const ICON={0:'#',2:'🔊',5:'📢',13:'🎙',15:'💬',16:'🖼'};
+function renderChans(){
+  const list=chans[gid]||[],pos=(a,b)=>a.position-b.position;
+  const voice=c=>c.type===2||c.type===13?1:0;
+  const kids=p=>list.filter(c=>c.type!==4&&(c.parent_id||null)===p&&![10,11,12].includes(c.type)).sort((a,b)=>voice(a)-voice(b)||pos(a,b));
+  const row=c=>`<div class="ch${c.id===cid?' on':''}${unread.has(c.id)?' un':''}${c.type===0||c.type===5?'':' dis'}" data-id="${c.id}" data-t="${c.type}"><i>${ICON[c.type]||'#'}</i><span>${esc(c.name)}</span></div>`;
+  let h=kids(null).map(row).join('');
+  list.filter(c=>c.type===4).sort(pos).forEach(cat=>{
+    h+=`<div class="cat" data-cat="${cat.id}">${collapsed.has(cat.id)?'▸':'▾'} ${esc(cat.name)}</div>`;
+    if(!collapsed.has(cat.id))h+=kids(cat.id).map(row).join('');
+  });
+  $('#chans').innerHTML=h||'<div class="empty">No channels visible.</div>';
+}
+$('#chans').onclick=e=>{
+  const cat=e.target.closest('.cat');
+  if(cat){const k=cat.dataset.cat;collapsed.has(k)?collapsed.delete(k):collapsed.add(k);renderChans();return}
+  const ch=e.target.closest('.ch');if(!ch)return;
+  if(ch.classList.contains('dis'))return toast('Only text and announcement channels can be opened.');
+  openChannel(ch.dataset.id);$('#app').classList.remove('nav');
+};
+async function openChannel(id){
+  cid=id;unread.delete(id);replyTo=null;$('#rbar').style.display='none';
+  const c=chans[gid].find(x=>x.id===id);renderChans();
+  $('#cname').textContent='# '+c.name;$('#ctopic').textContent=c.topic||'';
+  $('#inp').disabled=false;$('#inp').placeholder='Message #'+c.name;
+  $('#msgs').innerHTML='<div class="empty">Loading messages…</div>';
+  try{const r=await api(`/channels/${id}/messages?limit=75`);if(cid!==id)return;msgs=r.reverse();renderMsgs(true)}
+  catch(err){msgs=[];$('#msgs').innerHTML=`<div class="empty">Can't read this channel: ${esc(err.message)}.<br>Check that the bot has View Channel and Read Message History here.</div>`}
+}
+
+/* ---------- message rendering ---------- */
+function md(src,m){
+  let t=esc(src);const st=[];
+  const keep=h=>'\u0001'+(st.push(h)-1)+'\u0001';
+  t=t.replace(/```(?:[\w-]*\n)?([\s\S]*?)```/g,(_,c)=>keep(`<pre>${c.replace(/^\n|\n$/g,'')}</pre>`));
+  t=t.replace(/`([^`\n]+)`/g,(_,c)=>keep(`<code>${c}</code>`));
+  t=t.replace(/(https?:\/\/[^\s<]+?)(?=[.,;:!?)]*(?:\s|$|&lt;))/g,'<a href="$1" target="_blank" rel="noopener noreferrer">$1</a>');
+  t=t.replace(/&lt;@!?(\d+)&gt;/g,(_,id)=>{const u=(m?.mentions||[]).find(x=>x.id===id);return `<span class="mn">@${esc(u?dname(u):'user')}</span>`});
+  t=t.replace(/&lt;@&amp;(\d+)&gt;/g,(_,id)=>{const r=roles[gid]?.[id];return `<span class="mn"${r&&r.color?` style="color:#${r.color.toString(16).padStart(6,'0')}"`:''}>@${esc(r?r.name:'role')}</span>`});
+  t=t.replace(/&lt;#(\d+)&gt;/g,(_,id)=>{const c=(chans[gid]||[]).find(x=>x.id===id);return `<span class="mn">#${esc(c?c.name:'channel')}</span>`});
+  t=t.replace(/&lt;(a?):(\w+):(\d+)&gt;/g,(_,a,n,id)=>`<img class="emo" alt=":${n}:" title=":${n}:" src="${CDN}/emojis/${id}.${a?'gif':'png'}?size=48">`);
+  t=t.replace(/@(everyone|here)\b/g,'<span class="mn">@$1</span>');
+  t=t.replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/__(.+?)__/g,'<u>$1</u>').replace(/\*(?!\s)(.+?)\*/g,'<i>$1</i>').replace(/~~(.+?)~~/g,'<s>$1</s>').replace(/\|\|(.+?)\|\|/g,'<span class="spoiler">$1</span>');
+  return t.replace(/\u0001(\d+)\u0001/g,(_,i)=>st[i]);
+}
+function embedHTML(e,m){
+  const col='#'+((Number(e.color)||0x4f545c)>>>0).toString(16).padStart(6,'0').slice(-6);
+  let h=`<div class="embed" style="border-left-color:${col}">`;
+  const th=e.thumbnail&&url(e.thumbnail.proxy_url||e.thumbnail.url);if(th)h+=`<img class="th" src="${th}" alt="">`;
+  if(e.author)h+=`<div class="au">${url(e.author.icon_url)?`<img src="${url(e.author.proxy_icon_url||e.author.icon_url)}" alt="">`:''}${e.author.url&&url(e.author.url)?`<a href="${url(e.author.url)}" target="_blank" rel="noopener noreferrer">${esc(e.author.name)}</a>`:esc(e.author.name)}</div>`;
+  if(e.title)h+=`<div class="ti">${e.url&&url(e.url)?`<a href="${url(e.url)}" target="_blank" rel="noopener noreferrer">${esc(e.title)}</a>`:esc(e.title)}</div>`;
+  if(e.description)h+=`<div class="ds txt">${md(e.description,m)}</div>`;
+  if(e.fields&&e.fields.length)h+='<div class="fl">'+e.fields.map(f=>`<div class="f${f.inline?' in':''}"><b>${esc(f.name)}</b><div class="txt">${md(f.value,m)}</div></div>`).join('')+'</div>';
+  const im=e.image&&url(e.image.proxy_url||e.image.url);if(im)h+=`<img class="im" src="${im}" alt="">`;
+  if(e.video&&url(e.video.url)&&!im)h+=`<a href="${url(e.video.url)}" target="_blank" rel="noopener noreferrer">▶ ${esc(e.video.url)}</a>`;
+  const ts=e.timestamp&&new Date(e.timestamp);
+  if(e.footer||ts)h+=`<div class="ft">${e.footer&&url(e.footer.icon_url)?`<img src="${url(e.footer.proxy_icon_url||e.footer.icon_url)}" alt="">`:''}<span>${esc(e.footer?.text||'')}${e.footer&&ts?' • ':''}${ts&&!isNaN(ts)?ts.toLocaleString([],{dateStyle:'medium',timeStyle:'short'}):''}</span></div>`;
+  return h+'</div>';
+}
+function msgHTML(m,prev){
+  const a=m.author,when=new Date(m.timestamp);
+  const compact=prev&&prev.author.id===a.id&&!m.referenced_message&&when-new Date(prev.timestamp)<420000;
+  let h=`<div class="msg${compact?' c':''}" data-id="${m.id}">`;
+  if(m.referenced_message){const r=m.referenced_message;h+=`<div class="ref">↱<img src="${av(r.author,32)}" alt=""><b>${esc(dname(r.author))}</b>${esc((r.content||'Attachment or embed').slice(0,90))}</div>`}
+  else if(m.message_reference&&!m.referenced_message)h+=`<div class="ref">↱ Original message unavailable</div>`;
+  h+=compact?`<div class="ts">${when.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</div>`:`<img class="pfp" src="${av(a)}" alt="">`;
+  h+='<div>';
+  if(!compact)h+=`<div class="hd"><b${m.member?.color?'':''}>${esc(m.member?.nick||dname(a))}</b>${a.bot?'<span class="tag">BOT</span>':''}<time>${when.toLocaleString([],{dateStyle:'short',timeStyle:'short'})}</time></div>`;
+  if(m.content)h+=`<div class="txt">${md(m.content,m)}${m.edited_timestamp?' <small style="color:#949ba4">(edited)</small>':''}</div>`;
+  (m.attachments||[]).forEach(f=>{
+    const u=url(f.url),ct=f.content_type||'';
+    if(!u)return;
+    h+=ct.startsWith('image/')?`<div class="att"><img src="${u}" alt="${esc(f.filename)}" loading="lazy"></div>`:ct.startsWith('video/')?`<div class="att"><video src="${u}" controls preload="metadata"></video></div>`:`<a class="file" href="${u}" target="_blank" rel="noopener noreferrer">📎 ${esc(f.filename)} <small>(${Math.round(f.size/1024)} KB)</small></a>`;
+  });
+  (m.embeds||[]).forEach(e=>h+=embedHTML(e,m));
+  (m.sticker_items||[]).forEach(s=>h+=`<div class="att"><img src="${CDN}/stickers/${s.id}.png?size=160" alt="${esc(s.name)}" style="max-width:160px"></div>`);
+  if(m.reactions&&m.reactions.length)h+='<div class="rx">'+m.reactions.map(r=>`<span>${r.emoji.id?`<img src="${CDN}/emojis/${r.emoji.id}.${r.emoji.animated?'gif':'png'}?size=32" alt="">`:esc(r.emoji.name)} ${r.count}</span>`).join('')+'</div>';
+  h+='</div>';
+  h+=`<div class="act"><button data-a="reply" title="Reply">↩</button>${a.id===me.id?'<button data-a="del" title="Delete">🗑</button>':''}</div>`;
+  return h+'</div>';
+}
+function renderMsgs(force){
+  const box=$('#msgs'),stick=force||box.scrollHeight-box.scrollTop-box.clientHeight<100;
+  box.innerHTML=msgs.length?msgs.map((m,i)=>msgHTML(m,msgs[i-1])).join(''):'<div class="empty">No messages yet. Say something.</div>';
+  if(stick){box.scrollTop=box.scrollHeight;if(force)setTimeout(()=>box.scrollTop=box.scrollHeight,300)}
+}
+document.addEventListener('click',e=>{if(e.target.classList.contains('spoiler'))e.target.classList.add('on')});
+$('#msgs').onclick=async e=>{
+  const b=e.target.closest('button[data-a]');if(!b)return;
+  const id=b.closest('.msg').dataset.id,m=msgs.find(x=>x.id===id);
+  if(b.dataset.a==='reply'){replyTo=id;$('#rtxt').textContent='Replying to '+dname(m.author);$('#rbar').style.display='flex';$('#inp').focus()}
+  else if(confirm('Delete this message?')){try{await api(`/channels/${cid}/messages/${id}`,{method:'DELETE'})}catch(err){toast(err.message)}}
+};
+$('#rx').onclick=()=>{replyTo=null;$('#rbar').style.display='none'};
+
+/* ---------- sending ---------- */
+const inp=$('#inp');
+inp.addEventListener('input',()=>{inp.style.height='auto';inp.style.height=Math.min(inp.scrollHeight,200)+'px'});
+inp.addEventListener('keydown',async e=>{
+  if(e.key!=='Enter'||e.shiftKey)return;e.preventDefault();
+  const text=inp.value.trim();if(!text||!cid)return;
+  let body={content:text};
+  if(text.startsWith('/embed ')){
+    try{const o=JSON.parse(text.slice(7));body={embeds:[o]}}catch{return toast('Embed JSON is not valid.')}
+  }
+  if(replyTo)body.message_reference={message_id:replyTo,fail_if_not_exists:false};
+  inp.value='';inp.style.height='auto';
+  try{
+    const r=await api(`/channels/${cid}/messages`,{method:'POST',body:JSON.stringify(body)});
+    if(r.channel_id===cid&&!msgs.find(x=>x.id===r.id)){msgs.push(r);renderMsgs(true)}
+    replyTo=null;$('#rbar').style.display='none';
+  }catch(err){toast('Send failed: '+err.message);inp.value=text}
+});
+$('#menu').onclick=()=>$('#app').classList.toggle('nav');
+</script>
+</body>
+</html>
